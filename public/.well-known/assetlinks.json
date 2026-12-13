@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.onrender.vigilytics.twa",
+        "sha256_cert_fingerprints": ["83:DD:7C:E5:E0:BA:DF:E8:2C:0D:BD:CB:54:FE:02:8F:ED:2B:B2:EE:0A:3A:38:07:4E:30:23:6B:9D:E4:52:69"]
+      }
+    }]
