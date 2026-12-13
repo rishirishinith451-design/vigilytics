@@ -1,0 +1,24 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny all storage access unless explicitly permitted below
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Strict owner-only clinical document uploads (max 10 MB, images & PDFs only)
+    match /users/{userId}/uploads/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource != null
+        && request.resource.size <= 10 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('image/.*')
+          || request.resource.contentType == 'application/pdf'
+          || request.resource.contentType == 'text/plain'
+        );
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

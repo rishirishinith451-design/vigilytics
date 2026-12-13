@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Vigilytics user profile and workspace preferences stored privately per UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User full display name."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "User email address (empty string if phone-only)."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional international E.164 phone number."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Profile avatar URL."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["email_password", "google", "phone"],
+          "description": "Primary authentication provider used."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user"],
+          "description": "Locked standard user role (immutable by client)."
+        },
+        "preferences": {
+          "type": "object",
+          "description": "User UI and clinical detail preferences map."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account profile creation."
+        },
+        "lastLogin": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest sign-in."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "ownerId",
+        "displayName",
+        "email",
+        "phoneNumber",
+        "photoURL",
+        "provider",
+        "role",
+        "preferences",
+        "createdAt",
+        "lastLogin",
+        "updatedAt"
+      ]
+    },
+    "UserChat": {
+      "title": "UserChat",
+      "description": "Private AERIX conversational chat thread belonging to a single user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Chat thread ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Chat thread title."
+        },
+        "messages": {
+          "type": "array",
+          "description": "Bounded list of up to 100 chat message objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "title", "messages", "createdAt", "updatedAt"]
+    },
+    "SavedNote": {
+      "title": "SavedNote",
+      "description": "Saved disease overview, drug monograph, or clinical analysis note private to the user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Saved note document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "noteType": {
+          "type": "string",
+          "enum": ["disease", "drug", "adr", "casesheet", "ddi", "med_error", "answer"],
+          "description": "Category of saved clinical record."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Title of saved disease, drug, or analysis."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Concise clinical summary."
+        },
+        "content": {
+          "type": "object",
+          "description": "Structured clinical dossier, monograph, or analysis metadata."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "noteType", "title", "summary", "content", "createdAt", "updatedAt"]
+    },
+    "SearchHistoryEntry": {
+      "title": "SearchHistoryEntry",
+      "description": "User search history record for medications and diseases.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic search entry ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["drug", "disease", "general"],
+          "description": "Search category."
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Searched drug or disease name."
+        },
+        "genericName": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Generic drug name if applicable."
+        },
+        "drugClass": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Drug class if applicable."
+        },
+        "route": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Dosage route if applicable."
+        },
+        "brandExamples": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Brand examples if applicable."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "category",
+        "query",
+        "genericName",
+        "drugClass",
+        "route",
+        "brandExamples",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preferences document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/UserChat" },
+      "description": "Private AERIX chat threads belonging to the user."
+    },
+    "/users/{userId}/savedNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/SavedNote" },
+      "description": "Private saved disease overviews, drug monographs, and clinical analyses belonging to the user."
+    },
+    "/users/{userId}/searchHistory/{searchId}": {
+      "schema": { "$ref": "#/entities/SearchHistoryEntry" },
+      "description": "Private drug and disease search history entries belonging to the user."
+    }
+  }
+}

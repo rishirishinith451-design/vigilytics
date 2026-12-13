@@ -1,0 +1,360 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Vigilytics Cloud Firestore Security Rules
+    // =========================================================================
+    // Default-deny safety net: any unmatched path is strictly denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Identity & Helper Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userProfileExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // -------------------------------------------------------------------------
+    // Schema & Domain Validators (Matching firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidPreferences(prefs) {
+      return prefs is map
+        && prefs.keys().hasAll([
+          'compactMode',
+          'defaultClinicalDetail',
+          'saveSearchHistory',
+          'privacyWarningAcknowledged'
+        ])
+        && prefs.keys().hasOnly([
+          'compactMode',
+          'defaultClinicalDetail',
+          'saveSearchHistory',
+          'privacyWarningAcknowledged'
+        ])
+        && prefs.compactMode is bool
+        && prefs.defaultClinicalDetail is string
+        && prefs.defaultClinicalDetail in ['concise', 'detailed']
+        && prefs.saveSearchHistory is bool
+        && prefs.privacyWarningAcknowledged is bool;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'ownerId',
+          'displayName',
+          'email',
+          'phoneNumber',
+          'photoURL',
+          'provider',
+          'role',
+          'preferences',
+          'createdAt',
+          'lastLogin',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'ownerId',
+          'displayName',
+          'email',
+          'phoneNumber',
+          'photoURL',
+          'provider',
+          'role',
+          'preferences',
+          'createdAt',
+          'lastLogin',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() <= 254
+        && data.phoneNumber is string
+        && data.phoneNumber.size() <= 32
+        && data.photoURL is string
+        && data.photoURL.size() <= 512
+        && data.provider is string
+        && data.provider in ['email_password', 'google', 'phone']
+        && data.role is string
+        && data.role == 'user'
+        && isValidPreferences(data.preferences)
+        && data.createdAt is timestamp
+        && data.lastLogin is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessagesList(msgs) {
+      return msgs is list
+        && msgs.size() <= 100
+        && (
+          msgs.size() == 0
+          || (
+            msgs[0] is map
+            && msgs[0].keys().hasAll(['id', 'role', 'content', 'timestamp'])
+            && msgs[0].keys().hasOnly(['id', 'role', 'content', 'timestamp', 'attachments'])
+            && msgs[0].id is string
+            && msgs[0].id.size() >= 1
+            && msgs[0].id.size() <= 128
+            && msgs[0].role is string
+            && msgs[0].role in ['user', 'assistant']
+            && msgs[0].content is string
+            && msgs[0].content.size() <= 60000
+            && msgs[0].timestamp is string
+            && msgs[0].timestamp.size() <= 64
+          )
+        );
+    }
+
+    function isValidUserChat(data, chatId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'messages', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'messages', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == chatId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && isValidMessagesList(data.messages)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedNote(data, noteId) {
+      return data.keys().hasAll(['id', 'ownerId', 'noteType', 'title', 'summary', 'content', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'noteType', 'title', 'summary', 'content', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == noteId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.noteType is string
+        && data.noteType in ['disease', 'drug', 'adr', 'casesheet', 'ddi', 'med_error', 'answer']
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.summary is string
+        && data.summary.size() <= 600
+        && data.content is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSearchHistoryEntry(data, searchId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'category',
+          'query',
+          'genericName',
+          'drugClass',
+          'route',
+          'brandExamples',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'category',
+          'query',
+          'genericName',
+          'drugClass',
+          'route',
+          'brandExamples',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == searchId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.category is string
+        && data.category in ['drug', 'disease', 'general']
+        && data.query is string
+        && data.query.size() >= 1
+        && data.query.size() <= 200
+        && data.genericName is string
+        && data.genericName.size() <= 200
+        && data.drugClass is string
+        && data.drugClass.size() <= 200
+        && data.route is string
+        && data.route.size() <= 120
+        && data.brandExamples is string
+        && data.brandExamples.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules: /users/{userId} and Private Subcollections
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      // Strictly owner-only PII access; listing all users is forbidden.
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().lastLogin == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update profile details on login
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'email',
+              'phoneNumber',
+              'photoURL',
+              'provider',
+              'lastLogin',
+              'updatedAt'
+            ])
+            && incoming().lastLogin == request.time
+          )
+          ||
+          // Action 2: Update workspace preferences
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['preferences', 'updatedAt'])
+          )
+          ||
+          // Action 3: Update display name or phone number from Settings
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Subcollection: /users/{userId}/chats/{chatId}
+      match /chats/{chatId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(chatId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(chatId)
+          && isValidUserChat(incoming(), chatId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(chatId)
+          && isValidUserChat(incoming(), chatId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'messages', 'updatedAt'])
+          && userProfileExists(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(chatId);
+      }
+
+      // Subcollection: /users/{userId}/savedNotes/{noteId}
+      match /savedNotes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(noteId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isValidSavedNote(incoming(), noteId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isValidSavedNote(incoming(), noteId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['noteType', 'title', 'summary', 'content', 'updatedAt'])
+          && userProfileExists(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(noteId);
+      }
+
+      // Subcollection: /users/{userId}/searchHistory/{searchId}
+      match /searchHistory/{searchId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(searchId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(searchId)
+          && isValidSearchHistoryEntry(incoming(), searchId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userProfileExists(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(searchId)
+          && isValidSearchHistoryEntry(incoming(), searchId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'category',
+            'query',
+            'genericName',
+            'drugClass',
+            'route',
+            'brandExamples',
+            'updatedAt'
+          ])
+          && userProfileExists(userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(searchId);
+      }
+    }
+  }
+}

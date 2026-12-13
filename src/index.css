@@ -1,0 +1,516 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg: #09090b;
+    --bg-elevated: #111113;
+    --surface: #18181b;
+    --surface-hover: #202024;
+    --border: #27272a;
+    --border-strong: #3f3f46;
+    --ink: #fafafa;
+    --ink-secondary: #d4d4d8;
+    --ink-muted: #a1a1aa;
+    --ink-faint: #71717a;
+    --accent: #ffffff;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    color-scheme: dark;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+.font-geist,
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+.font-geist-mono,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Subtle monochrome surface utilities */
+.mono-card {
+  background-color: #111113;
+  border: 1px solid #27272a;
+  border-radius: 0.75rem;
+}
+
+.mono-card-elevated {
+  background-color: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 0.75rem;
+}
+
+.mono-input {
+  background-color: #09090b;
+  color: #fafafa;
+  border: 1px solid #27272a;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.mono-input:focus {
+  outline: none;
+  border-color: #71717a;
+  background-color: #111113;
+}
+
+.mono-input::placeholder {
+  color: #71717a;
+}
+
+/* Backwards-compatible dark-input helper */
+input.dark-input,
+.dark-input {
+  background: #09090b !important;
+  color: #fafafa !important;
+  -webkit-text-fill-color: #fafafa !important;
+  border: 1px solid #27272a !important;
+}
+
+input.dark-input::placeholder,
+.dark-input::placeholder {
+  color: #71717a !important;
+  -webkit-text-fill-color: #71717a !important;
+}
+
+/* Clean Monochrome Markdown Prose (ChatGPT-grade readability) */
+.aerix-prose {
+  color: #e4e4e7;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.aerix-prose > *:first-child {
+  margin-top: 0;
+}
+
+.aerix-prose > *:last-child {
+  margin-bottom: 0;
+}
+
+.aerix-prose h1,
+.aerix-prose h2,
+.aerix-prose h3,
+.aerix-prose h4 {
+  color: #fafafa;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+
+.aerix-prose h1 {
+  font-size: 1.25rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.625rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid #27272a;
+}
+
+.aerix-prose h2 {
+  font-size: 1.0625rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.aerix-prose h3 {
+  font-size: 0.96875rem;
+  margin-top: 1rem;
+  margin-bottom: 0.375rem;
+}
+
+.aerix-prose p {
+  margin-top: 0.5rem;
+  margin-bottom: 0.625rem;
+}
+
+.aerix-prose strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.aerix-prose ul,
+.aerix-prose ol {
+  margin-top: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding-left: 1.35rem;
+}
+
+.aerix-prose ul {
+  list-style-type: disc;
+}
+
+.aerix-prose ol {
+  list-style-type: decimal;
+}
+
+.aerix-prose li {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.aerix-prose li::marker {
+  color: #71717a;
+}
+
+.aerix-prose blockquote {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.875rem;
+  border-left: 2px solid #52525b;
+  background-color: #141417;
+  color: #d4d4d8;
+  border-radius: 0 0.375rem 0.375rem 0;
+}
+
+.aerix-prose hr {
+  border: 0;
+  border-top: 1px solid #27272a;
+  margin: 1rem 0;
+}
+
+.aerix-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background-color: #18181b;
+  color: #f4f4f5;
+  padding: 0.125rem 0.35rem;
+  border-radius: 0.25rem;
+  border: 1px solid #27272a;
+}
+
+.aerix-prose pre {
+  margin: 0.75rem 0;
+  padding: 0.875rem 1rem;
+  background-color: #0e0e11;
+  border: 1px solid #27272a;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+
+.aerix-prose pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.aerix-prose .table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+  border: 1px solid #27272a;
+  border-radius: 0.5rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.aerix-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  text-align: left;
+}
+
+.aerix-prose thead {
+  background-color: #141417;
+  border-bottom: 1px solid #27272a;
+}
+
+.aerix-prose th {
+  padding: 0.55rem 0.75rem;
+  font-weight: 600;
+  color: #fafafa;
+  white-space: nowrap;
+}
+
+.aerix-prose td {
+  padding: 0.55rem 0.75rem;
+  border-top: 1px solid #222226;
+  color: #d4d4d8;
+  vertical-align: top;
+}
+
+.aerix-prose tr:hover td {
+  background-color: #141417;
+}
+
+/* Monochrome Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2e2e33;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
+
+/* Safe area and crisp touch responsiveness */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.mobile-fast-touch {
+  touch-action: manipulation;
+}
+
+/* Monochrome Unification Layer for Preserved Clinical Modules (DDI, Med Errors, ADR, Case-Sheet) */
+.monochrome-legacy-host {
+  color: #e4e4e7;
+}
+
+/* Strip bright gradients and color-heavy banners into refined monochrome surfaces */
+.monochrome-legacy-host [class*="bg-gradient-to-"] {
+  background-image: none !important;
+  background-color: #141417 !important;
+  border-color: #27272a !important;
+  color: #fafafa !important;
+}
+
+/* Map white and pastel card surfaces to monochrome charcoal/off-black */
+.monochrome-legacy-host .bg-white,
+.monochrome-legacy-host [class*="bg-white/"],
+.monochrome-legacy-host .aesthetic-card,
+.monochrome-legacy-host .bg-slate-50,
+.monochrome-legacy-host .bg-gray-50,
+.monochrome-legacy-host .bg-zinc-50 {
+  background-color: #111113 !important;
+  color: #e4e4e7 !important;
+}
+
+.monochrome-legacy-host .bg-slate-100,
+.monochrome-legacy-host .bg-gray-100,
+.monochrome-legacy-host .bg-slate-200,
+.monochrome-legacy-host .bg-indigo-50,
+.monochrome-legacy-host [class*="bg-indigo-50/"],
+.monochrome-legacy-host .bg-blue-50,
+.monochrome-legacy-host [class*="bg-blue-50/"],
+.monochrome-legacy-host .bg-purple-50,
+.monochrome-legacy-host [class*="bg-purple-50/"],
+.monochrome-legacy-host .bg-violet-50,
+.monochrome-legacy-host .bg-cyan-50,
+.monochrome-legacy-host .bg-teal-50,
+.monochrome-legacy-host .bg-emerald-50,
+.monochrome-legacy-host [class*="bg-emerald-50/"],
+.monochrome-legacy-host .bg-sky-50,
+.monochrome-legacy-host .bg-amber-50,
+.monochrome-legacy-host [class*="bg-amber-50/"],
+.monochrome-legacy-host .bg-rose-50,
+.monochrome-legacy-host [class*="bg-rose-50/"],
+.monochrome-legacy-host .bg-red-50,
+.monochrome-legacy-host .bg-orange-50 {
+  background-color: #18181b !important;
+  color: #e4e4e7 !important;
+}
+
+.monochrome-legacy-host .bg-indigo-100,
+.monochrome-legacy-host .bg-blue-100,
+.monochrome-legacy-host .bg-purple-100,
+.monochrome-legacy-host .bg-violet-100,
+.monochrome-legacy-host .bg-cyan-100,
+.monochrome-legacy-host .bg-teal-100,
+.monochrome-legacy-host .bg-emerald-100,
+.monochrome-legacy-host .bg-amber-100,
+.monochrome-legacy-host .bg-rose-100,
+.monochrome-legacy-host .bg-red-100,
+.monochrome-legacy-host .bg-orange-100 {
+  background-color: #202024 !important;
+  color: #f4f4f5 !important;
+}
+
+/* Primary action fills -> high-contrast white button with black ink */
+.monochrome-legacy-host button.bg-indigo-600,
+.monochrome-legacy-host button.bg-indigo-700,
+.monochrome-legacy-host button.bg-purple-600,
+.monochrome-legacy-host button.bg-violet-600,
+.monochrome-legacy-host button.bg-blue-600,
+.monochrome-legacy-host button.bg-emerald-600,
+.monochrome-legacy-host button.bg-teal-600,
+.monochrome-legacy-host button.bg-rose-600,
+.monochrome-legacy-host button.bg-slate-900,
+.monochrome-legacy-host button[class*="bg-gradient-to-"] {
+  background-color: #fafafa !important;
+  color: #09090b !important;
+  border-color: #e4e4e7 !important;
+}
+
+.monochrome-legacy-host button.bg-indigo-600:hover,
+.monochrome-legacy-host button.bg-purple-600:hover,
+.monochrome-legacy-host button.bg-blue-600:hover,
+.monochrome-legacy-host button.bg-emerald-600:hover,
+.monochrome-legacy-host button.bg-slate-900:hover,
+.monochrome-legacy-host button[class*="bg-gradient-to-"]:hover {
+  background-color: #e4e4e7 !important;
+}
+
+/* Non-button solid color badges/headers -> monochrome charcoal */
+.monochrome-legacy-host div.bg-indigo-600,
+.monochrome-legacy-host span.bg-indigo-600,
+.monochrome-legacy-host div.bg-purple-600,
+.monochrome-legacy-host span.bg-purple-600,
+.monochrome-legacy-host div.bg-blue-600,
+.monochrome-legacy-host span.bg-blue-600,
+.monochrome-legacy-host div.bg-emerald-600,
+.monochrome-legacy-host span.bg-emerald-600,
+.monochrome-legacy-host div.bg-rose-600,
+.monochrome-legacy-host span.bg-rose-600,
+.monochrome-legacy-host div.bg-red-600,
+.monochrome-legacy-host span.bg-red-600,
+.monochrome-legacy-host div.bg-amber-500,
+.monochrome-legacy-host span.bg-amber-500,
+.monochrome-legacy-host div.bg-slate-900,
+.monochrome-legacy-host div.bg-slate-800 {
+  background-color: #27272a !important;
+  color: #fafafa !important;
+}
+
+/* Monochrome borders everywhere */
+.monochrome-legacy-host [class*="border-slate-"],
+.monochrome-legacy-host [class*="border-gray-"],
+.monochrome-legacy-host [class*="border-indigo-"],
+.monochrome-legacy-host [class*="border-purple-"],
+.monochrome-legacy-host [class*="border-violet-"],
+.monochrome-legacy-host [class*="border-blue-"],
+.monochrome-legacy-host [class*="border-cyan-"],
+.monochrome-legacy-host [class*="border-teal-"],
+.monochrome-legacy-host [class*="border-emerald-"],
+.monochrome-legacy-host [class*="border-amber-"],
+.monochrome-legacy-host [class*="border-orange-"],
+.monochrome-legacy-host [class*="border-rose-"],
+.monochrome-legacy-host [class*="border-red-"] {
+  border-color: #27272a !important;
+}
+
+/* Crisp typography contrast inside legacy modules */
+.monochrome-legacy-host .text-slate-900,
+.monochrome-legacy-host .text-slate-800,
+.monochrome-legacy-host .text-gray-900,
+.monochrome-legacy-host .text-gray-800,
+.monochrome-legacy-host .text-black {
+  color: #fafafa !important;
+}
+
+.monochrome-legacy-host .text-slate-700,
+.monochrome-legacy-host .text-gray-700 {
+  color: #d4d4d8 !important;
+}
+
+.monochrome-legacy-host .text-slate-600,
+.monochrome-legacy-host .text-slate-500,
+.monochrome-legacy-host .text-gray-600,
+.monochrome-legacy-host .text-gray-500 {
+  color: #a1a1aa !important;
+}
+
+.monochrome-legacy-host [class*="text-indigo-"],
+.monochrome-legacy-host [class*="text-purple-"],
+.monochrome-legacy-host [class*="text-violet-"],
+.monochrome-legacy-host [class*="text-blue-"],
+.monochrome-legacy-host [class*="text-cyan-"],
+.monochrome-legacy-host [class*="text-teal-"],
+.monochrome-legacy-host [class*="text-emerald-"],
+.monochrome-legacy-host [class*="text-sky-"] {
+  color: #e4e4e7 !important;
+}
+
+.monochrome-legacy-host [class*="text-rose-"],
+.monochrome-legacy-host [class*="text-red-"],
+.monochrome-legacy-host [class*="text-amber-"],
+.monochrome-legacy-host [class*="text-orange-"] {
+  color: #f4f4f5 !important;
+}
+
+/* Inputs, textareas, and selects inside legacy modules */
+.monochrome-legacy-host input:not([type="checkbox"]):not([type="radio"]),
+.monochrome-legacy-host textarea,
+.monochrome-legacy-host select {
+  background-color: #09090b !important;
+  color: #fafafa !important;
+  -webkit-text-fill-color: #fafafa !important;
+  border-color: #27272a !important;
+}
+
+.monochrome-legacy-host input::placeholder,
+.monochrome-legacy-host textarea::placeholder {
+  color: #71717a !important;
+  -webkit-text-fill-color: #71717a !important;
+}
+
+/* Keep white buttons with dark ink readable even inside nested spans/svgs */
+.monochrome-legacy-host button.bg-indigo-600 *,
+.monochrome-legacy-host button.bg-purple-600 *,
+.monochrome-legacy-host button.bg-blue-600 *,
+.monochrome-legacy-host button.bg-emerald-600 *,
+.monochrome-legacy-host button.bg-rose-600 *,
+.monochrome-legacy-host button.bg-slate-900 *,
+.monochrome-legacy-host button[class*="bg-gradient-to-"] * {
+  color: #09090b !important;
+}
+
+/* Soften oversized shadows */
+.monochrome-legacy-host [class*="shadow-"] {
+  box-shadow: none !important;
+}
+
+/* Mobile-first overflow guards & responsive tables for legacy clinical modules */
+.monochrome-legacy-host {
+  max-width: 100%;
+  overflow-x: hidden;
+  word-wrap: break-word;
+}
+
+.monochrome-legacy-host table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .monochrome-legacy-host .p-6,
+  .monochrome-legacy-host .p-8 {
+    padding: 0.875rem !important;
+  }
+
+  .monochrome-legacy-host .px-6,
+  .monochrome-legacy-host .px-8 {
+    padding-left: 0.875rem !important;
+    padding-right: 0.875rem !important;
+  }
+
+  .monochrome-legacy-host button,
+  .monochrome-legacy-host input:not([type="checkbox"]):not([type="radio"]),
+  .monochrome-legacy-host select {
+    min-height: 42px;
+  }
+}
