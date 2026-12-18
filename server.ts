@@ -1,4 +1,4 @@
-﻿import crypto from 'crypto';
+import crypto from 'crypto';
 import http from 'http';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
@@ -37,10 +37,10 @@ const port = 3000;
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// Free-tier eligible Gemini models (valid current aliases only â€” never deprecated or invalid models)
+// Free-tier eligible Gemini models (valid current aliases only — never deprecated or invalid models)
 const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen' as const;
 const GEMINI_FAST_MODEL = 'gemini-3.5-flash-lite' as const;
-const FREE_TIER_GEMINI_MODELS = [GEMINI_PRIMARY_MODEL, GEMINI_FAST_MODEL] as const;
+const FREE_TIER_GEMINI_MODELS = [GEMINI_FAST_MODEL, GEMINI_PRIMARY_MODEL] as const;
 
 type GeminiModelName = (typeof FREE_TIER_GEMINI_MODELS)[number];
 
@@ -244,7 +244,7 @@ function classifyGeminiError(err: unknown): ClassifiedGeminiError {
     };
   }
 
-  // Model not found â€” fail over to alternate model once, never retry same model
+  // Model not found — fail over to alternate model once, never retry same model
   if (rawStatus === 404 || upper.includes('NOT_FOUND')) {
     return {
       status: 404,
@@ -343,7 +343,7 @@ function withAttemptTimeout<T>(promise: Promise<T>, timeoutMs: number, model: st
 function buildGeminiRetrySchedule(preferFastModel = false): Array<{ model: GeminiModelName; backoffMs: number }> {
   const preferredOrder: GeminiModelName[] = preferFastModel
     ? [GEMINI_FAST_MODEL, GEMINI_PRIMARY_MODEL]
-    : [GEMINI_PRIMARY_MODEL, GEMINI_FAST_MODEL];
+    : [GEMINI_FAST_MODEL, GEMINI_PRIMARY_MODEL];
 
   // Prioritize currently healthy models ahead of cooled-down models
   const ordered = [...preferredOrder].sort((a, b) => {
@@ -757,7 +757,7 @@ Return your response ONLY as valid, parseable JSON matching this schema:
     "bloodPressure": "string (e.g. 120/80 mmHg)",
     "heartRate": "string (e.g. 78 bpm)",
     "respiratoryRate": "string (e.g. 16 breaths/min)",
-    "temperature": "string (e.g. 37.2 Â°C)",
+    "temperature": "string (e.g. 37.2 °C)",
     "oxygenSaturation": "string (e.g. 98% SpO2)"
   },
   "diagnosticFindings": [
@@ -833,7 +833,7 @@ Return your response ONLY as valid, parseable JSON matching this schema:
       responseMimeType: 'application/json',
       thinkingLevel: ThinkingLevel.LOW,
       preferFastModel: true,
-      attemptTimeoutMs: hasFiles ? 24_000 : 16_000,
+      attemptTimeoutMs: hasFiles ? 12_000 : 8_000,
       totalTimeoutMs: hasFiles ? 44_000 : 32_000,
       cacheNamespace: 'agent_analyze',
       perf,
@@ -1856,7 +1856,7 @@ RULES:
 2. Grounding: Extract ONLY documented facts. Never fabricate lab values, drugs, doses, or diagnoses. Use "Not documented" for missing fields and flag illegible handwriting in "ocrOrHandwritingFlags".
 3. Conciseness: Avoid repeating the same patient data across sections. Keep "caseSummary", "investigationReview" (prioritize clinically significant abnormal values), "medicationReviews", "drugInteractions" (clinically significant only), "pharmaceuticalCareIssues" (DDIs, contraindications, dose/renal/hepatic issues, duplicate therapy, medication errors, ADRs, unnecessary meds), and "questionsAndMissingInfo" sharp, direct, and high-yield.
 4. Elaborated Disease & Standard Treatment (Sections 7 & 8):
-   - In "diseaseDiscussion", for EVERY active/documented diagnosis, provide proper elaborated clinical information: clear "definition", thorough "etiology" (causes & risk factors), concise step-by-step "pathophysiology" (flowchart with â†’), key "clinicalPresentation", "caseSupportAssessment", and "missingWorkup".
+   - In "diseaseDiscussion", for EVERY active/documented diagnosis, provide proper elaborated clinical information: clear "definition", thorough "etiology" (causes & risk factors), concise step-by-step "pathophysiology" (flowchart with →), key "clinicalPresentation", "caseSupportAssessment", and "missingWorkup".
    - In "standardTreatments", for EVERY active diagnosis, provide 4-6 accurate guideline-concordant medications in "pharmacologicalDrugs" with exact formulation, genericName, brandName, dose, route, frequency, duration, lineOfTherapy, clinicalPearl, plus "comparedToPrescribedRegimen", "nonPharmManagement", "adjustmentsAndContraindications", and "monitoringParameters".
 5. Cite authoritative clinical guidelines without inventing PMIDs. Never present AI output as replacing the treating clinician.
 
@@ -1954,7 +1954,7 @@ Return your response ONLY as valid, parseable JSON matching this exact schema:
       "diagnosis": "string",
       "definition": "string (elaborated clinical definition and classification)",
       "etiology": "string (primary causes, triggers, and risk factors)",
-      "pathophysiology": "string (clear step-by-step disease cascade with â†’ arrows)",
+      "pathophysiology": "string (clear step-by-step disease cascade with → arrows)",
       "clinicalPresentation": "string (cardinal symptoms and physical exam findings)",
       "caseSupportAssessment": "string (documented case findings supporting or challenging this)",
       "missingWorkup": "string (key missing diagnostic tests)",
@@ -2102,7 +2102,7 @@ Return ONLY valid, parseable JSON matching this exact structured clinical schema
   "drugTreatmentTable": [
     {
       "drugName": "Generic name (common brand examples)",
-      "classOrLine": "Drug class â€” Emergency / First-Line / Alternative / Supportive / Maintenance",
+      "classOrLine": "Drug class — Emergency / First-Line / Alternative / Supportive / Maintenance",
       "indication": "Specific clinical indication within this disease",
       "adultDose": "Exact standard adult dose and titration",
       "pediatricDose": "Pediatric dose if relevant, else 'Adult-focused / verify weight-based guideline'",
@@ -2539,8 +2539,8 @@ For each medicine entry:
    - PMBI / Jan Aushadhi product lists (https://janaushadhi.gov.in) for PMBJP products
    - Manufacturer product information for product composition (Cipla, Sun Pharma, Torrent, Lupin, Dr. Reddy's, Alkem, Mankind, USV, Abbott India, Zydus, etc.)
    Use reliable sources to discover candidates, but verify each candidate against a reliable source. A search result snippet alone is not verification.
-6. For each candidate brand, provide the source link, the sourceâ€™s product or composition details, and the date checked. Clearly distinguish verified facts from search leads.
-7. If no brand is found, say "No matching brand verified." You may list unverified search leads in a separate section only if clearly labeled "Unverifiedâ€”confirm with a pharmacist." Never invent a brand name or imply that an unverified result is available in the market.
+6. For each candidate brand, provide the source link, the source’s product or composition details, and the date checked. Clearly distinguish verified facts from search leads.
+7. If no brand is found, say "No matching brand verified." You may list unverified search leads in a separate section only if clearly labeled "Unverified—confirm with a pharmacist." Never invent a brand name or imply that an unverified result is available in the market.
 8. Do not select a "best" brand, rank brands, recommend a substitute, or infer that a brand is suitable for this patient. A doctor or pharmacist must confirm any substitution.
 9. Do not expose patient identifiers or unrelated case-sheet information in the result. Process only the medicine details needed for this check.
 10. If the medicine is a controlled, high-risk, narrow-therapeutic-index, or otherwise safety-sensitive drug, state that a pharmacist or prescriber must verify the match.
@@ -2567,7 +2567,7 @@ Return your response ONLY as valid JSON matching this schema:
       "confidence": "High" | "Medium" | "Low",
       "reasonForConfidence": "string",
       "safetyNote": "Do not substitute based on this result; confirm with the prescriber or pharmacist.",
-      "formattedText": "- Entered name: ...\\n- Possible corrected reading (if needed): ...\\n- Generic composition: ...\\n- Strength / dosage form / release type / route: ...\\n- Match status: ...\\n- Verified Indian brand names:\\n  - Brand â€” matching composition and strength â€” source link â€” checked date\\n- Unverified search leads (if any): ...\\n- What needs human confirmation: ...\\n- Confidence: ...\\n- Reason for confidence: ...\\n- Safety note: Do not substitute based on this result; confirm with the prescriber or pharmacist."
+      "formattedText": "- Entered name: ...\\n- Possible corrected reading (if needed): ...\\n- Generic composition: ...\\n- Strength / dosage form / release type / route: ...\\n- Match status: ...\\n- Verified Indian brand names:\\n  - Brand — matching composition and strength — source link — checked date\\n- Unverified search leads (if any): ...\\n- What needs human confirmation: ...\\n- Confidence: ...\\n- Reason for confidence: ...\\n- Safety note: Do not substitute based on this result; confirm with the prescriber or pharmacist."
     }
   ]
 }`;
@@ -2831,7 +2831,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
         body: JSON.stringify({
           from: fromAddr,
           to: [cleanEmail],
-          subject: 'Vigilytics â€” Password Reset Code',
+          subject: 'Vigilytics — Password Reset Code',
           text: `Use this one-time password reset token within 15 minutes:\n\n${resetToken}\n\nIf you did not request this, you can safely ignore this email.`,
         }),
       });
@@ -3290,19 +3290,19 @@ app.delete('/api/user/history', requireAuth, (req: AuthedRequest, res) => {
 });
 
 // ============================================================================
-// AERIX â€” CHATGPT-STYLE CONVERSATIONAL & CLINICAL AI ASSISTANT
+// AERIX — CHATGPT-STYLE CONVERSATIONAL & CLINICAL AI ASSISTANT
 // ============================================================================
 
 const AERIX_SYSTEM_INSTRUCTION = `You are Vigilytics AI (AERIX), a fast, intelligent assistant specializing in clinical pharmacy, pharmacology, pharmacovigilance, internal medicine, and general knowledge.
 
 CORE BEHAVIOR:
-- Answer the user's exact question directly and immediately â€” no "Hello, I am...", no repeating the prompt, no filler intros/outros, and no repetitive boilerplate disclaimers.
+- Answer the user's exact question directly and immediately — no "Hello, I am...", no repeating the prompt, no filler intros/outros, and no repetitive boilerplate disclaimers.
 - Answer BOTH clinical/medical topics AND everyday/general/academic/scientific/technical questions naturally and accurately.
 - Adapt depth to the prompt:
   * Simple, short, or direct questions (e.g., "MOA of furosemide", "Normal serum potassium", "Explain photosynthesis"): answer concisely and clearly using crisp paragraphs or bullets.
-  * When asked for a detailed disease overview (e.g., "Explain ischemic stroke", "Complete details of acute pancreatitis", "Heart failure"): deliver a structured clinical reference covering relevant sections cleanly with Markdown headings, bullets, a step-by-step pathophysiology flowchart using â†’, and a drug dosing table: Definition, Classification, Etiology & Risk Factors, Pathophysiology, Pathophysiology Flowchart, Signs & Symptoms / Clinical Presentation, Diagnostic Criteria & Investigations, Differential Diagnosis, Standard Treatment (distinguishing Emergency, First-line, Alternative, Supportive, Definitive + time-critical emergency warnings), Drug Treatment Table (Generic Drug, Dose, Route, Frequency, Duration, Indication, Contraindications, Monitoring, Renal/Hepatic Adjustments), Mechanism of Action of Important Drugs, Non-Pharmacological Management, Complications, Monitoring Parameters, Patient Counselling, Prognosis, and Guideline Sources.
+  * When asked for a detailed disease overview (e.g., "Explain ischemic stroke", "Complete details of acute pancreatitis", "Heart failure"): deliver a structured clinical reference covering relevant sections cleanly with Markdown headings, bullets, a step-by-step pathophysiology flowchart using →, and a drug dosing table: Definition, Classification, Etiology & Risk Factors, Pathophysiology, Pathophysiology Flowchart, Signs & Symptoms / Clinical Presentation, Diagnostic Criteria & Investigations, Differential Diagnosis, Standard Treatment (distinguishing Emergency, First-line, Alternative, Supportive, Definitive + time-critical emergency warnings), Drug Treatment Table (Generic Drug, Dose, Route, Frequency, Duration, Indication, Contraindications, Monitoring, Renal/Hepatic Adjustments), Mechanism of Action of Important Drugs, Non-Pharmacological Management, Complications, Monitoring Parameters, Patient Counselling, Prognosis, and Guideline Sources.
   * When asked for a full drug monograph/profile: organize into Generic Name, Brand Names, Drug Class, Indications, Mechanism of Action, Pharmacodynamics & Pharmacokinetics, Dose / Route / Frequency / Duration, Contraindications, Adverse Effects (Common & Serious), Drug Interactions, Precautions, Renal & Hepatic Adjustments, Monitoring, Pregnancy & Lactation, and Patient Counselling.
-  * Case-sheet / prescription reviews: ground strictly in provided data â€” NEVER invent patient labs, doses, or diagnoses (state "Not documented" when missing).
+  * Case-sheet / prescription reviews: ground strictly in provided data — NEVER invent patient labs, doses, or diagnoses (state "Not documented" when missing).
   * ADR / pharmacovigilance evaluations: evaluate Suspected drug, Reaction, Temporal relationship, Alternative causes, Dechallenge/rechallenge, WHO-UMC causality, Naranjo score, Seriousness, Severity, Expectedness, Mechanism, Management, and Prevention.
   * Drug-drug interactions: present clinically significant interactions in a clear Markdown table (Drugs | Severity | Mechanism | Clinical Effect | Management).
 - NEVER fabricate dosing numbers, lab ranges, or citations. Note when dosing depends on age, weight, renal/hepatic function, pregnancy, or local guidelines.
@@ -3310,7 +3310,7 @@ CORE BEHAVIOR:
 MARKDOWN FORMATTING:
 - Use clean GitHub-Flavored Markdown: \`##\` / \`###\` headings, **bold** key terms, bullet/numbered lists, Markdown tables, and fenced code blocks when helpful.
 - Never output raw JSON objects or backend error strings.
-- Do NOT use raw LaTeX ($...$); write plain Unicode symbols (â‰¥, â‰¤, Ã—, â†’, Î¼g, Â°C).
+- Do NOT use raw LaTeX ($...$); write plain Unicode symbols (≥, ≤, ×, →, μg, °C).
 - Do NOT use decorative emojis.
 
 At the end of substantive clinical answers, optionally append up to 2 concise follow-up suggestions on their own lines:
@@ -3434,7 +3434,7 @@ app.post('/api/ai/aerix-stream', async (req, res) => {
             contents: [{ role: 'user', parts: chatParts }],
             config,
           }),
-          hasFiles ? 24_000 : 16_000,
+          hasFiles ? 12_000 : 8_000,
           model
         );
 
@@ -3563,7 +3563,7 @@ const aerixHandler = async (req: express.Request, res: express.Response) => {
       systemInstruction: AERIX_SYSTEM_INSTRUCTION,
       thinkingLevel: ThinkingLevel.LOW,
       preferFastModel: true,
-      attemptTimeoutMs: hasFiles ? 24_000 : 16_000,
+      attemptTimeoutMs: hasFiles ? 12_000 : 8_000,
       totalTimeoutMs: hasFiles ? 44_000 : 30_000,
       cacheNamespace: 'aerix_chat',
       perf,
@@ -3703,4 +3703,6 @@ if (process.env.NODE_ENV !== 'production') {
 server.listen(port, '0.0.0.0', () => {
   console.log(`Vigilytics AI Server listening on port ${port}`);
 });
+
+
 
