@@ -38,9 +38,9 @@ export interface PublicUser {
 }
 
 export interface StoredChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
+const GEMINI_PRIMARY_MODEL = 'gemini-3.5-flash-lite' as const;
+const GEMINI_FAST_MODEL = 'gemini-4-hydrogen' as const;
+const FREE_TIER_GEMINI_MODELS = [GEMINI_PRIMARY_MODEL, GEMINI_FAST_MODEL] as const;
   timestamp: string;
   attachments?: Array<{ name: string; type: string }>;
 }
