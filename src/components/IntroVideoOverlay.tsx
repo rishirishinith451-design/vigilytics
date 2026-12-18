@@ -10,6 +10,12 @@ export const IntroVideoOverlay: React.FC = () => {
   });
   const [fading, setFading] = useState(false);
 
+  const isMobile =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(max-width: 768px)').matches;
+
+  const introSrc = isMobile ? '/intro-mobile.mp4' : '/intro-pc.mp4';
+
   const finishIntro = () => {
     try {
       sessionStorage.setItem('vigilytics_intro_seen', 'true');
@@ -22,7 +28,7 @@ export const IntroVideoOverlay: React.FC = () => {
 
   useEffect(() => {
     if (!visible) return;
-    const fallbackTimer = window.setTimeout(finishIntro, 6500);
+    const fallbackTimer = window.setTimeout(finishIntro, 15000);
     return () => window.clearTimeout(fallbackTimer);
   }, [visible]);
 
@@ -30,27 +36,28 @@ export const IntroVideoOverlay: React.FC = () => {
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-[#111113] transition-opacity duration-300 ${
+      className={`fixed inset-0 z-[9998] flex items-center justify-center bg-[#09090B] transition-opacity duration-300 ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
       <video
-        src="/intro.mp4"
+        key={introSrc}
+        src={introSrc}
         autoPlay
         muted
         playsInline
         preload="auto"
+        controls={false}
+        disablePictureInPicture
+        controlsList="nodownload noplaybackrate noremoteplayback"
         onEnded={finishIntro}
         onError={finishIntro}
-        className="h-full w-full object-cover sm:max-w-md sm:object-contain"
+        className={
+          isMobile
+            ? 'h-full w-full object-cover'
+            : 'h-full w-full object-contain bg-[#09090B]'
+        }
       />
-      <button
-        type="button"
-        onClick={finishIntro}
-        className="absolute bottom-8 right-6 rounded-full border border-white/20 bg-black/60 px-4 py-1.5 text-xs font-medium text-white/90 backdrop-blur-md hover:bg-black/80"
-      >
-        Skip
-      </button>
     </div>
   );
 };

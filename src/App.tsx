@@ -2,7 +2,6 @@
 import {
   BookOpen,
   History,
-  Loader2,
   Menu,
   MessageSquare,
   Pill,
@@ -24,6 +23,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { AuthModal } from './components/AuthModal';
 import { ToastContainer } from './components/ToastContainer';
 import { IntroVideoOverlay } from './components/IntroVideoOverlay';
+import { VigilyticsSplashScreen } from './components/VigilyticsSplashScreen';
 
 const PvAgentConsole = lazy(() =>
   import('./components/PvAgentConsole').then((m) => ({ default: m.PvAgentConsole }))
@@ -36,7 +36,7 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-// 6 streamlined monochrome destinations â€” AI Chat is the primary default screen
+// 6 streamlined monochrome destinations — AI Chat is the primary default screen
 const NAV_ITEMS: NavItem[] = [
   { id: 'chat', label: 'Chat', title: 'Vigilytics AI', icon: MessageSquare },
   { id: 'disease', label: 'Disease', title: 'Disease Reference', icon: BookOpen },
@@ -58,6 +58,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<MainNavTab>('chat');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
 
   const [session, setSession] = useState<AuthSession>(() => authService.getSession());
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -98,17 +99,19 @@ export function App() {
     };
   }, []);
 
+  const splashOverlay = showSplash ? (
+    <VigilyticsSplashScreen
+      isReady={!session.isInitializing}
+      onFinish={() => setShowSplash(false)}
+      maxWaitMs={8000}
+    />
+  ) : null;
+
   // 1. Auth Initialization Gate
   if (session.isInitializing) {
     return (
-      <div className="min-h-dvh w-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center gap-3">
-        <p className="text-base font-semibold tracking-[0.22em] text-white uppercase">
-          VIGILYTICS
-        </p>
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          <span>Restoring session...</span>
-        </div>
+      <div className="min-h-dvh w-screen bg-[#09090b]">
+        {splashOverlay}
       </div>
     );
   }
@@ -120,6 +123,7 @@ export function App() {
         <AuthScreen />
         <IntroVideoOverlay />
         <ToastContainer />
+        {splashOverlay}
       </>
     );
   }
@@ -167,8 +171,8 @@ export function App() {
     userDataService
       .saveClinicalAnalysis({
         kind: 'adr',
-        title: `${suspectDrug} â€” ${reaction}`,
-        summary: `Naranjo: ${newCase.naranjoCategory || 'Evaluated'} (${newCase.naranjoScore ?? 'â€”'}) Â· WHO-UMC: ${newCase.whoUmcCategory || 'â€”'}`,
+        title: `${suspectDrug} — ${reaction}`,
+        summary: `Naranjo: ${newCase.naranjoCategory || 'Evaluated'} (${newCase.naranjoScore ?? '—'}) · WHO-UMC: ${newCase.whoUmcCategory || '—'}`,
       })
       .catch(() => {});
   };
@@ -275,7 +279,7 @@ export function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* Minimal Slim Header (48px mobile / 56px desktop â€” zero visual clutter) */}
+        {/* Minimal Slim Header (48px mobile / 56px desktop — zero visual clutter) */}
         <header className="h-12 md:h-14 shrink-0 px-3.5 sm:px-6 border-b border-zinc-900 bg-[#09090b] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -314,7 +318,7 @@ export function App() {
         {!isOnline && (
           <div className="shrink-0 px-4 py-2 bg-zinc-900 border-b border-zinc-800 flex items-center justify-center gap-2 text-xs text-zinc-300">
             <WifiOff className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-            <span>Offline â€” saved data and local drug search remain available.</span>
+            <span>Offline — saved data and local drug search remain available.</span>
           </div>
         )}
 
@@ -402,10 +406,9 @@ export function App() {
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
       <IntroVideoOverlay />
       <ToastContainer />
+      {splashOverlay}
     </div>
   );
 }
 
 export default App;
-
-
