@@ -760,13 +760,13 @@ ${e.recommendedCorrection}
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
             {/* Input Method Switcher */}
-            <div className="flex p-1 bg-slate-100 rounded-xl text-xs font-bold text-slate-600">
+            <div className="flex p-1 bg-slate-100 rounded-xl text-xs font-bold border border-slate-200 gap-1">
               <button
                 onClick={() => setInputMethod('manual')}
                 className={`flex-1 py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-2 ${
                   inputMethod === 'manual'
-                    ? 'bg-white text-indigo-700 shadow-xs'
-                    : 'hover:text-slate-900'
+                    ? 'studio-seg-active font-black'
+                    : 'studio-seg-idle'
                 }`}
               >
                 <Pill className="w-4 h-4" />
@@ -776,8 +776,8 @@ ${e.recommendedCorrection}
                 onClick={() => setInputMethod('upload')}
                 className={`flex-1 py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-2 ${
                   inputMethod === 'upload'
-                    ? 'bg-white text-indigo-700 shadow-xs'
-                    : 'hover:text-slate-900'
+                    ? 'studio-seg-active font-black'
+                    : 'studio-seg-idle'
                 }`}
               >
                 <Upload className="w-4 h-4" />
@@ -810,8 +810,7 @@ ${e.recommendedCorrection}
                         value={newDrugDose}
                         onChange={(e) => setNewDrugDose(e.target.value)}
                         placeholder="e.g. 15 mg"
-                        style={{ color: '#000000', WebkitTextFillColor: '#000000' }}
-                        className="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-semibold text-black focus:ring-1 focus:ring-indigo-500 !text-black"
+                        className="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-semibold text-zinc-100 focus:ring-1 focus:ring-indigo-500"
                       />
                     </div>
                     <div>
@@ -819,8 +818,7 @@ ${e.recommendedCorrection}
                       <select
                         value={newDrugRoute}
                         onChange={(e) => setNewDrugRoute(e.target.value)}
-                        style={{ color: '#000000' }}
-                        className="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-semibold text-black focus:ring-1 focus:ring-indigo-500 !text-black"
+                        className="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-semibold text-zinc-100 focus:ring-1 focus:ring-indigo-500"
                       >
                         <option value="Oral">Oral</option>
                         <option value="Intravenous">Intravenous</option>
@@ -837,8 +835,7 @@ ${e.recommendedCorrection}
                         value={newDrugFreq}
                         onChange={(e) => setNewDrugFreq(e.target.value)}
                         placeholder="e.g. Once daily / Weekly"
-                        style={{ color: '#000000', WebkitTextFillColor: '#000000' }}
-                        className="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-semibold text-black focus:ring-1 focus:ring-indigo-500 !text-black"
+                        className="w-full mt-0.5 px-2 py-1.5 bg-white border border-slate-300 rounded-md text-xs font-semibold text-zinc-100 focus:ring-1 focus:ring-indigo-500"
                       />
                     </div>
                   </div>
@@ -874,7 +871,7 @@ ${e.recommendedCorrection}
                         className="p-2.5 bg-slate-50 hover:bg-slate-100/80 rounded-xl border border-slate-200 flex items-center justify-between text-xs transition-colors"
                       >
                         <div>
-                          <div className="font-extrabold text-black !text-black text-xs sm:text-sm" style={{ color: '#000000' }}>
+                          <div className="font-extrabold text-white text-xs sm:text-sm">
                             {m.name}
                           </div>
                           <div className="text-[11px] text-slate-600 mt-0.5">

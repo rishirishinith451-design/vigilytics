@@ -1,4 +1,11 @@
 ﻿node_modules
 dist
+dev-dist
 .env
 .env.*
+!.env.example
+data/.session-secret
+data/reference-cache.json
+*.log
+.DS_Store
+Thumbs.db

@@ -7,12 +7,14 @@ import {
   LogIn,
   LogOut,
   Mail,
+  Palette,
   RefreshCw,
   ShieldCheck,
   Trash2,
   User,
 } from 'lucide-react';
 import { AppUser, UserDataStore } from '../types/auth';
+import { useStudio } from '../studio/StudioContext';
 import { authService } from '../services/authService';
 import { userDataService } from '../services/userDataService';
 import {
@@ -31,6 +33,7 @@ interface SettingsViewProps {
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ user, onOpenAuth, onNavigate }) => {
+  const { isOwnerMode, setStudioOpen, setStudioTab, publishedVersion } = useStudio();
   const [data, setData] = useState<UserDataStore>(() => userDataService.getSnapshot());
   const [dbState, setDbState] = useState<FirestoreConnectionState>(() => getFirestoreConnectionState());
   const [confirmClear, setConfirmClear] = useState(false);
@@ -39,6 +42,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ user, onOpenAuth, on
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [aiStatus, setAiStatus] = useState<{
+    configured: boolean;
+    fastModel?: string;
+    primaryModel?: string;
+    keySource?: string | null;
+    setupHint?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.ai) setAiStatus(res.ai);
+        else if (typeof res?.aiConfigured === 'boolean') {
+          setAiStatus({ configured: res.aiConfigured });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const unsubData = userDataService.subscribe(setData);
@@ -125,6 +147,72 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ user, onOpenAuth, on
             <AlertCircle className="w-4 h-4 text-zinc-300 shrink-0" />
             <span>{errorMessage || data.syncError}</span>
           </div>
+        )}
+
+        {/* Design Studio Card (Owner / Antigravity only — hidden from regular users) */}
+        {isOwnerMode && (
+        <section className="mono-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Palette className="w-4 h-4 text-zinc-300" />
+              <span>Design Studio (Owner Only)</span>
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Only visible in your Antigravity workspace (`Ctrl+Shift+E`). Customize tab placement, search bar, text, colors, and pages, then publish live to all users. v{publishedVersion}.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setStudioTab('pages');
+                setStudioOpen(true);
+              }}
+              className="px-3 py-2 rounded-lg border border-zinc-700 hover:bg-zinc-800 text-xs font-medium text-zinc-200 cursor-pointer"
+            >
+              Pages
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStudioTab('layout');
+                setStudioOpen(true);
+              }}
+              className="studio-btn-accent px-4 py-2 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 cursor-pointer"
+            >
+              Open Studio
+            </button>
+          </div>
+        </section>
+        )}
+
+        {/* Gemini AI Engine Status Card */}
+        {aiStatus && (
+          <section className="mono-card p-5 space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-white">Gemini AI Status</h2>
+              <span
+                className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                  aiStatus.configured
+                    ? 'border-emerald-700/70 bg-emerald-950/50 text-emerald-300'
+                    : 'border-amber-700/70 bg-amber-950/50 text-amber-200'
+                }`}
+              >
+                {aiStatus.configured ? 'Connected' : 'Not Configured'}
+              </span>
+            </div>
+            {aiStatus.configured ? (
+              <p className="text-xs text-zinc-400">
+                Active models: <span className="font-mono text-zinc-200">{aiStatus.fastModel}</span> (fast) ·{' '}
+                <span className="font-mono text-zinc-200">{aiStatus.primaryModel}</span> (primary)
+                {aiStatus.keySource ? ` · Key via ${aiStatus.keySource}` : ''}.
+              </p>
+            ) : (
+              <p className="text-xs text-zinc-400">
+                {aiStatus.setupHint || 'Add GEMINI_API_KEY to .env in the project root and restart the server to enable AI chat, monographs, and case-sheet analysis.'}
+              </p>
+            )}
+          </section>
         )}
 
         {/* Account Card */}

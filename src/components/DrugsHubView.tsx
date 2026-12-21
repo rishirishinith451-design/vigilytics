@@ -17,6 +17,7 @@ import { SavedDrugSearch } from '../types/auth';
 import type { DrugMonograph } from '../types/drugProfile';
 import { fetchJsonWithRetry } from '../utils/networkClient';
 import { recordClientPerf } from '../utils/perfMonitor';
+import { useStudio } from '../studio/StudioContext';
 
 const DrugInteractionChecker = lazy(() =>
   import('./DrugInteractionChecker').then((m) => ({ default: m.DrugInteractionChecker }))
@@ -67,6 +68,22 @@ export const DrugsHubView: React.FC<DrugsHubViewProps> = ({
   onAskAerix,
   isOnline = true,
 }) => {
+  const { config } = useStudio();
+  const drugsCopy = config.copy;
+  const visibleDrugTabs = (
+    [
+      { id: 'lookup' as const, ...drugsCopy.drugsSubTabs.lookup },
+      { id: 'ddi' as const, ...drugsCopy.drugsSubTabs.ddi },
+      { id: 'errors' as const, ...drugsCopy.drugsSubTabs.errors },
+    ]
+  ).filter((t) => t.visible);
+  const drugsAlignClass =
+    drugsCopy.drugsSubTabAlign === 'center'
+      ? 'flex justify-center'
+      : drugsCopy.drugsSubTabAlign === 'stretch'
+        ? 'w-full'
+        : 'flex justify-start';
+
   const [subTab, setSubTab] = useState<'lookup' | 'ddi' | 'errors'>(initialTab);
   const [searchValue, setSearchValue] = useState(initialQuery);
   const [selectedRegion, setSelectedRegion] = useState<string>('United States');
@@ -286,28 +303,35 @@ export const DrugsHubView: React.FC<DrugsHubViewProps> = ({
   return (
     <div className="h-full overflow-y-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-5 pb-20 md:pb-10">
       <div className="max-w-5xl mx-auto space-y-5">
-        {/* Clean Monochrome Segmented Tabs (Full-width touch-friendly on mobile) */}
-        <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-[#111113] border border-zinc-800/90 gap-1">
-          {(
-            [
-              { id: 'lookup', label: 'Drug Profile' },
-              { id: 'ddi', label: 'Interactions' },
-              { id: 'errors', label: 'Med Errors' },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setSubTab(t.id)}
-              className={`min-h-[40px] px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                subTab === t.id
-                  ? 'bg-white text-zinc-950'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        {/* Clean Monochrome Segmented Tabs (Owner-customizable alignment/labels/visibility) */}
+        <div className={drugsAlignClass}>
+          <div
+            className={`p-1 rounded-xl bg-[#111113] border border-zinc-800/90 gap-1 ${
+              drugsCopy.drugsSubTabAlign === 'stretch'
+                ? 'grid w-full'
+                : 'inline-flex flex-wrap'
+            }`}
+            style={
+              drugsCopy.drugsSubTabAlign === 'stretch'
+                ? { gridTemplateColumns: `repeat(${Math.max(1, visibleDrugTabs.length)}, minmax(0, 1fr))` }
+                : undefined
+            }
+          >
+            {visibleDrugTabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id)}
+                className={`min-h-[40px] px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                  subTab === t.id
+                    ? 'bg-white text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* TAB 1: COMPREHENSIVE DRUG PROFILE */}
@@ -316,9 +340,9 @@ export const DrugsHubView: React.FC<DrugsHubViewProps> = ({
             <div className="mono-card p-4 sm:p-5 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-semibold text-white">Drug Search &amp; Clinical Profile</h2>
+                  <h2 className="text-base font-semibold text-white">{drugsCopy.drugsHeading}</h2>
                   <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
-                    Evidence-grounded clinical profile, regional strengths &amp; forms, and overdose toxicology reference.
+                    {drugsCopy.drugsSubtitle}
                   </p>
                 </div>
 
@@ -358,7 +382,7 @@ export const DrugsHubView: React.FC<DrugsHubViewProps> = ({
                     value={searchValue}
                     onChange={setSearchValue}
                     onSelectDrug={(drug) => fetchMonograph(drug.drugName, drug)}
-                    placeholder="Type generic or brand drug (e.g. Paracetamol, Digoxin, Warfarin)..."
+                    placeholder={drugsCopy.drugsPlaceholder}
                   />
                 </div>
                 <button

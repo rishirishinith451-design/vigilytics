@@ -17,6 +17,7 @@ import { ChatMessageRecord, ChatThreadRecord } from '../types/auth';
 import { userDataService } from '../services/userDataService';
 import { uploadClinicalAttachment } from '../services/storageService';
 import { CleanAiMessage, extractFollowUpSuggestions } from './CleanAiMessage';
+import { useStudio } from '../studio/StudioContext';
 import {
   ACCEPTED_DOCUMENT_TYPES,
   readFileToUploadItem,
@@ -63,6 +64,13 @@ export const AerixChatView: React.FC<AerixChatViewProps> = ({
   onThreadChange,
   isOnline = true,
 }) => {
+  const { config } = useStudio();
+  const chatCopy = config.copy;
+  const chatBarPlacement = config.brand.chatBarPlacement;
+  const starterPrompts =
+    Array.isArray(chatCopy.chatStarters) && chatCopy.chatStarters.length > 0
+      ? chatCopy.chatStarters
+      : STARTER_PROMPTS;
   const [threads, setThreads] = useState<ChatThreadRecord[]>(() => userDataService.getSnapshot().chats);
   const [currentThreadId, setCurrentThreadId] = useState<string>(() => activeThreadId || createThreadId());
   const [messages, setMessages] = useState<ChatMessageRecord[]>([]);
@@ -300,6 +308,27 @@ export const AerixChatView: React.FC<AerixChatViewProps> = ({
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
           let buffer = '';
+          let rafPending = false;
+
+          const flushStreamText = (force = false) => {
+            if (force) {
+              rafPending = false;
+              const snapshot = accumulated;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === assistantId ? { ...m, content: snapshot } : m))
+              );
+              return;
+            }
+            if (rafPending) return;
+            rafPending = true;
+            requestAnimationFrame(() => {
+              rafPending = false;
+              const snapshot = accumulated;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === assistantId ? { ...m, content: snapshot } : m))
+              );
+            });
+          };
 
           while (true) {
             const { value, done } = await reader.read();
@@ -317,10 +346,7 @@ export const AerixChatView: React.FC<AerixChatViewProps> = ({
                 const payload = JSON.parse(jsonStr);
                 if (payload.chunk) {
                   accumulated += payload.chunk;
-                  const snapshot = accumulated;
-                  setMessages((prev) =>
-                    prev.map((m) => (m.id === assistantId ? { ...m, content: snapshot } : m))
-                  );
+                  flushStreamText(false);
                 } else if (payload.error) {
                   throw new Error(payload.error);
                 }
@@ -331,6 +357,7 @@ export const AerixChatView: React.FC<AerixChatViewProps> = ({
               }
             }
           }
+          flushStreamText(true);
         } else {
           // Non-streaming JSON fallback
           const data = await res.json().catch(() => ({}));
@@ -447,6 +474,129 @@ export const AerixChatView: React.FC<AerixChatViewProps> = ({
     return -1;
   })();
 
+  const composerBar = (
+    <div
+      className={`shrink-0 px-3 sm:px-6 ${
+        chatBarPlacement === 'top'
+          ? 'py-2.5 bg-[#09090b] border-b border-zinc-900'
+          : chatBarPlacement === 'center' && messages.length === 0
+            ? 'w-full px-0 py-1 bg-transparent'
+            : 'pt-2 pb-2.5 sm:pb-3 bg-[#09090b] border-t border-zinc-900'
+      }`}
+    >
+      <div className="max-w-3xl mx-auto w-full">
+        {errorBanner && (
+          <div className="mb-2.5 flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-xs text-zinc-200">
+            <span className="leading-snug">{errorBanner}</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {lastFailedPrompt && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const retryText = lastFailedPrompt;
+                    setErrorBanner(null);
+                    setLastFailedPrompt(null);
+                    sendMessage(retryText);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white text-zinc-950 font-medium cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Retry</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setErrorBanner(null)}
+                aria-label="Dismiss error"
+                className="p-1 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {attachments.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-2">
+            {attachments.map((file) => (
+              <div
+                key={file.id}
+                className="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-200"
+              >
+                <FileText className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                <span className="truncate max-w-[160px]">{file.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachments((prev) => prev.filter((f) => f.id !== file.id))}
+                  aria-label="Remove attachment"
+                  className="p-1 text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-end gap-1.5 sm:gap-2 rounded-2xl bg-[#141417] border border-zinc-800 focus-within:border-zinc-600 px-2.5 sm:px-3 py-1.5 sm:py-2 transition-colors">
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept={ACCEPTED_DOCUMENT_TYPES}
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isStreaming}
+            title="Attach prescription, lab report, or PDF"
+            aria-label="Attach file"
+            className="shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 disabled:opacity-40 transition-colors cursor-pointer"
+          >
+            <Paperclip className="w-4 h-4" />
+          </button>
+
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={chatCopy.chatPlaceholder || 'Message AERIX...'}
+            className="flex-1 min-w-0 bg-transparent text-base sm:text-[15px] text-zinc-100 placeholder:text-zinc-500 resize-none focus:outline-none py-2 max-h-40 leading-6"
+          />
+
+          {isStreaming ? (
+            <button
+              type="button"
+              onClick={handleStopGeneration}
+              aria-label="Stop generating"
+              className="shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-zinc-200 text-zinc-950 hover:bg-white transition-colors cursor-pointer"
+            >
+              <Square className="w-4 h-4 fill-current" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => sendMessage(input)}
+              disabled={!input.trim() && attachments.length === 0}
+              aria-label="Send message"
+              className="shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 disabled:bg-zinc-800 disabled:text-zinc-600 transition-colors cursor-pointer"
+            >
+              <ArrowUp className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const showTopComposer = chatBarPlacement === 'top';
+  const showCenterComposer = chatBarPlacement === 'center' && messages.length === 0;
+  const showBottomComposer = chatBarPlacement === 'bottom' || (chatBarPlacement === 'center' && messages.length > 0);
+
   return (
     <div className="relative flex h-full w-full bg-[#09090b] text-zinc-100 overflow-hidden">
       {/* Collapsible Chat History Drawer (Desktop rail / Mobile slide-over) */}
@@ -547,6 +697,9 @@ export const AerixChatView: React.FC<AerixChatViewProps> = ({
           </button>
         </div>
 
+        {/* Top Prompt Bar when placement === 'top' */}
+        {showTopComposer && composerBar}
+
         {/* Messages Scroll Area */}
         <div
           ref={scrollContainerRef}
@@ -557,13 +710,14 @@ export const AerixChatView: React.FC<AerixChatViewProps> = ({
             {messages.length === 0 ? (
               <div className="min-h-[50vh] flex flex-col items-center justify-center text-center px-2">
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-100 mb-2">
-                  What can I help you with?
+                  {chatCopy.chatHeadline || 'What can I help you with?'}
                 </h2>
-                <p className="text-sm text-zinc-500 max-w-md mb-8">
-                  Ask clinical pharmacy, drug interaction, ADR, disease overview, or general questions.
+                <p className="text-sm text-zinc-500 max-w-md mb-6">
+                  {chatCopy.chatSubtitle}
                 </p>
+                {showCenterComposer && <div className="w-full max-w-2xl mb-6">{composerBar}</div>}
                 <div className="w-full max-w-xl space-y-2">
-                  {STARTER_PROMPTS.map((prompt) => (
+                  {starterPrompts.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
@@ -688,115 +842,8 @@ export const AerixChatView: React.FC<AerixChatViewProps> = ({
           </div>
         </div>
 
-        {/* Fixed Bottom Composer */}
-        <div className="shrink-0 px-3 sm:px-6 pt-2 pb-2.5 sm:pb-3 bg-[#09090b] border-t border-zinc-900">
-          <div className="max-w-3xl mx-auto w-full">
-            {errorBanner && (
-              <div className="mb-2.5 flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-xs text-zinc-200">
-                <span className="leading-snug">{errorBanner}</span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {lastFailedPrompt && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const retryText = lastFailedPrompt;
-                        setErrorBanner(null);
-                        setLastFailedPrompt(null);
-                        sendMessage(retryText);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white text-zinc-950 font-medium cursor-pointer"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      <span>Retry</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setErrorBanner(null)}
-                    aria-label="Dismiss error"
-                    className="p-1 text-zinc-400 hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {attachments.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-2">
-                {attachments.map((file) => (
-                  <div
-                    key={file.id}
-                    className="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-200"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                    <span className="truncate max-w-[160px]">{file.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => setAttachments((prev) => prev.filter((f) => f.id !== file.id))}
-                      aria-label="Remove attachment"
-                      className="p-1 text-zinc-400 hover:text-white cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="flex items-end gap-1.5 sm:gap-2 rounded-2xl bg-[#141417] border border-zinc-800 focus-within:border-zinc-600 px-2.5 sm:px-3 py-1.5 sm:py-2 transition-colors">
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept={ACCEPTED_DOCUMENT_TYPES}
-                onChange={handleFileSelect}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isStreaming}
-                title="Attach prescription, lab report, or PDF"
-                aria-label="Attach file"
-                className="shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 disabled:opacity-40 transition-colors cursor-pointer"
-              >
-                <Paperclip className="w-4 h-4" />
-              </button>
-
-              <textarea
-                ref={textareaRef}
-                rows={1}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Message AERIX..."
-                className="flex-1 min-w-0 bg-transparent text-base sm:text-[15px] text-zinc-100 placeholder:text-zinc-500 resize-none focus:outline-none py-2 max-h-40 leading-6"
-              />
-
-              {isStreaming ? (
-                <button
-                  type="button"
-                  onClick={handleStopGeneration}
-                  aria-label="Stop generating"
-                  className="shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-zinc-200 text-zinc-950 hover:bg-white transition-colors cursor-pointer"
-                >
-                  <Square className="w-4 h-4 fill-current" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => sendMessage(input)}
-                  disabled={!input.trim() && attachments.length === 0}
-                  aria-label="Send message"
-                  className="shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 disabled:bg-zinc-800 disabled:text-zinc-600 transition-colors cursor-pointer"
-                >
-                  <ArrowUp className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        {/* Bottom Composer when placement === 'bottom' (or 'center' once chat started) */}
+        {showBottomComposer && composerBar}
       </div>
     </div>
   );

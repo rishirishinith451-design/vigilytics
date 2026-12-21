@@ -16,6 +16,7 @@ import {
 import { userDataService } from '../services/userDataService';
 import { SavedDiseaseNote } from '../types/auth';
 import { fetchJsonWithRetry } from '../utils/networkClient';
+import { useStudio } from '../studio/StudioContext';
 
 const DailyCasesheetAnalysis = lazy(() =>
   import('./DailyCasesheetAnalysis').then((m) => ({ default: m.DailyCasesheetAnalysis }))
@@ -130,6 +131,21 @@ export const DiseaseOverviewView: React.FC<DiseaseOverviewViewProps> = ({
   onAskAerix,
   isOnline = true,
 }) => {
+  const { config } = useStudio();
+  const disCopy = config.copy;
+  const visibleDiseaseTabs = (
+    [
+      { id: 'disease' as const, ...disCopy.diseaseSubTabs.disease },
+      { id: 'casesheet' as const, ...disCopy.diseaseSubTabs.casesheet },
+    ]
+  ).filter((t) => t.visible);
+  const disAlignClass =
+    disCopy.diseaseSubTabAlign === 'center'
+      ? 'flex justify-center'
+      : disCopy.diseaseSubTabAlign === 'stretch'
+        ? 'w-full'
+        : 'flex justify-start';
+
   const [subTab, setSubTab] = useState<'disease' | 'casesheet'>(initialTab);
   const [query, setQuery] = useState(initialQuery);
   const [dossier, setDossier] = useState<DiseaseDossier | null>(null);
@@ -279,26 +295,34 @@ export const DiseaseOverviewView: React.FC<DiseaseOverviewViewProps> = ({
     <div className="h-full overflow-y-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-5 pb-20 md:pb-10">
       <div className="max-w-5xl mx-auto space-y-5">
         {/* Clean Monochrome Segmented Tabs */}
-        <div className="grid grid-cols-2 sm:inline-flex p-1 rounded-xl bg-[#111113] border border-zinc-800/90 gap-1">
-          {(
-            [
-              { id: 'disease', label: 'Disease Reference' },
-              { id: 'casesheet', label: 'Case-Sheet Analysis' },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setSubTab(t.id)}
-              className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                subTab === t.id
-                  ? 'bg-white text-zinc-950'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className={disAlignClass}>
+          <div
+            className={`p-1 rounded-xl bg-[#111113] border border-zinc-800/90 gap-1 ${
+              disCopy.diseaseSubTabAlign === 'stretch'
+                ? 'grid w-full'
+                : 'inline-flex flex-wrap'
+            }`}
+            style={
+              disCopy.diseaseSubTabAlign === 'stretch'
+                ? { gridTemplateColumns: `repeat(${Math.max(1, visibleDiseaseTabs.length)}, minmax(0, 1fr))` }
+                : undefined
+            }
+          >
+            {visibleDiseaseTabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id)}
+                className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                  subTab === t.id
+                    ? 'bg-white text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {subTab === 'disease' && (
@@ -306,9 +330,9 @@ export const DiseaseOverviewView: React.FC<DiseaseOverviewViewProps> = ({
             {/* Search Box */}
             <div className="mono-card p-4 sm:p-5 space-y-3.5">
               <div>
-                <h2 className="text-base font-semibold text-white">Clinical Disease Reference</h2>
+                <h2 className="text-base font-semibold text-white">{disCopy.diseaseHeading}</h2>
                 <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
-                  Search any disease or emergency for a structured clinical breakdown: pathophysiology flowchart, diagnostics, standard treatment, full dosing table, mechanisms, monitoring, and guidelines.
+                  {disCopy.diseaseSubtitle}
                 </p>
               </div>
               <form
@@ -325,7 +349,7 @@ export const DiseaseOverviewView: React.FC<DiseaseOverviewViewProps> = ({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     enterKeyHint="search"
-                    placeholder="Enter disease or condition (e.g. Ischemic Stroke, DKA)..."
+                    placeholder={disCopy.diseasePlaceholder}
                     className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#09090b] text-zinc-100 placeholder:text-zinc-500 border border-zinc-800 focus:border-zinc-500 focus:outline-none text-sm"
                   />
                 </div>

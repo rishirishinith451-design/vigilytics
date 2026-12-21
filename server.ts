@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import http from 'http';
+import zlib from 'zlib';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
@@ -27,22 +28,44 @@ import {
 import { lookupCuratedToxicology } from './server/toxicologyRegistry.js';
 import type { CitationSource, DrugMonograph } from './src/types/drugProfile.js';
 
-dotenv.config();
+dotenv.config({ path: ['.env.local', '.env'] });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.get('/.well-known/assetlinks.json', (_req, res) => { res.type('application/json').sendFile('public/.well-known/assetlinks.json', { root: process.cwd() }); });
-const port = 3000;
+const port = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// Free-tier eligible Gemini models (valid current aliases only — never deprecated or invalid models)
-const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen' as const;
-const GEMINI_FAST_MODEL = 'gemini-3.5-flash-lite' as const;
-const FREE_TIER_GEMINI_MODELS = [GEMINI_FAST_MODEL, GEMINI_PRIMARY_MODEL] as const;
+// Lightweight built-in gzip compression (skip SSE streams & binary media)
+app.use((req, res, next) => {
+  const accept = String(req.headers['accept-encoding'] || '');
+  if (!accept.includes('gzip') || req.path.includes('stream')) return next();
+  const origJson = res.json.bind(res);
+  res.json = (body: any) => {
+    try {
+      const jsonStr = JSON.stringify(body);
+      if (jsonStr.length < 1024 || res.headersSent) return origJson(body);
+      const gz = zlib.gzipSync(jsonStr);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Length', String(gz.length));
+      return res.send(gz);
+    } catch {
+      return origJson(body);
+    }
+  };
+  next();
+});
 
-type GeminiModelName = (typeof FREE_TIER_GEMINI_MODELS)[number];
+// Configurable Gemini models (defaults to verified active aliases)
+const GEMINI_PRIMARY_MODEL = (process.env.GEMINI_PRIMARY_MODEL?.trim() || 'gemini-4-hydrogen') as string;
+const GEMINI_FAST_MODEL = (process.env.GEMINI_FAST_MODEL?.trim() || 'gemini-3.5-flash-lite') as string;
+const FREE_TIER_GEMINI_MODELS = Array.from(new Set([GEMINI_FAST_MODEL, GEMINI_PRIMARY_MODEL]));
+
+type GeminiModelName = string;
 
 interface ModelHealthState {
   cooldownUntil: number;
@@ -122,29 +145,76 @@ function getModelHealthSnapshot() {
 
 let cachedGeminiClient: GoogleGenAI | null = null;
 let cachedGeminiKeyHash = '';
+let cachedGeminiInitError: string | null = null;
+let cachedGeminiKeySource: string | null = null;
 
-// Initialize GoogleGenAI server-side exclusively from process.env.GEMINI_API_KEY
+const AI_NOT_CONFIGURED_MESSAGE =
+  'Gemini AI is not configured yet. Add GEMINI_API_KEY to .env in the project root and restart the server.';
+
+function resolveGeminiApiKey(): { key: string; source: string } | null {
+  const candidates: Array<[string, string | undefined]> = [
+    ['GEMINI_API_KEY', process.env.GEMINI_API_KEY],
+    ['GOOGLE_API_KEY', process.env.GOOGLE_API_KEY],
+    ['GOOGLE_GENAI_API_KEY', process.env.GOOGLE_GENAI_API_KEY],
+  ];
+  for (const [source, raw] of candidates) {
+    const trimmed = raw?.trim();
+    if (trimmed && trimmed.length >= 10) {
+      return { key: trimmed, source };
+    }
+  }
+  return null;
+}
+
+// Initialize GoogleGenAI server-side safely from environment variables
 function getGeminiClient(): GoogleGenAI | null {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key) {
+  const resolved = resolveGeminiApiKey();
+  if (!resolved) {
     cachedGeminiClient = null;
     cachedGeminiKeyHash = '';
+    cachedGeminiKeySource = null;
+    cachedGeminiInitError = 'Missing GEMINI_API_KEY in server environment (.env or .env.local).';
     return null;
   }
 
-  const keyHash = crypto.createHash('sha256').update(key).digest('hex');
+  const keyHash = crypto.createHash('sha256').update(resolved.key).digest('hex');
   if (!cachedGeminiClient || cachedGeminiKeyHash !== keyHash) {
-    cachedGeminiClient = new GoogleGenAI({
-      apiKey: key,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
+    try {
+      cachedGeminiClient = new GoogleGenAI({
+        apiKey: resolved.key,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
         },
-      },
-    });
-    cachedGeminiKeyHash = keyHash;
+      });
+      cachedGeminiKeyHash = keyHash;
+      cachedGeminiKeySource = resolved.source;
+      cachedGeminiInitError = null;
+    } catch (err: any) {
+      cachedGeminiClient = null;
+      cachedGeminiKeyHash = '';
+      cachedGeminiKeySource = null;
+      cachedGeminiInitError = err?.message || 'Failed to construct GoogleGenAI client.';
+      console.error('[Vigilytics Gemini] Client initialization failed:', cachedGeminiInitError);
+      return null;
+    }
   }
   return cachedGeminiClient;
+}
+
+function getGeminiStatus() {
+  const client = getGeminiClient();
+  return {
+    configured: Boolean(client),
+    keySource: cachedGeminiKeySource,
+    fastModel: GEMINI_FAST_MODEL,
+    primaryModel: GEMINI_PRIMARY_MODEL,
+    initError: cachedGeminiInitError,
+    setupHint: client
+      ? undefined
+      : 'Create a .env file in the project root with GEMINI_API_KEY=<your-key> and restart the server.',
+  };
 }
 
 interface ClassifiedGeminiError {
@@ -339,11 +409,11 @@ function withAttemptTimeout<T>(promise: Promise<T>, timeoutMs: number, model: st
   });
 }
 
-// Fast bounded schedule: distinct-model failover + 1 bounded transient retry if time allows
+// Fast bounded schedule: honors preferFastModel properly + distinct-model failover
 function buildGeminiRetrySchedule(preferFastModel = false): Array<{ model: GeminiModelName; backoffMs: number }> {
   const preferredOrder: GeminiModelName[] = preferFastModel
     ? [GEMINI_FAST_MODEL, GEMINI_PRIMARY_MODEL]
-    : [GEMINI_FAST_MODEL, GEMINI_PRIMARY_MODEL];
+    : [GEMINI_PRIMARY_MODEL, GEMINI_FAST_MODEL];
 
   // Prioritize currently healthy models ahead of cooled-down models
   const ordered = [...preferredOrder].sort((a, b) => {
@@ -352,11 +422,13 @@ function buildGeminiRetrySchedule(preferFastModel = false): Array<{ model: Gemin
     return aHealthy - bHealthy;
   });
 
-  return [
-    { model: ordered[0], backoffMs: 0 },
-    { model: ordered[1], backoffMs: 150 },
-    { model: ordered[0], backoffMs: 450 },
-  ];
+  return ordered[0] === ordered[1]
+    ? [{ model: ordered[0], backoffMs: 0 }, { model: ordered[0], backoffMs: 450 }]
+    : [
+        { model: ordered[0], backoffMs: 0 },
+        { model: ordered[1], backoffMs: 150 },
+        { model: ordered[0], backoffMs: 450 },
+      ];
 }
 
 // Helper for cleaning base64 data URL prefixes and whitespace
@@ -641,10 +713,12 @@ async function generateGeminiWithFallback({
 
 // Health check & non-PII performance diagnostics endpoints
 app.get('/api/health', (_req, res) => {
+  const ai = getGeminiStatus();
   return res.json({
     ok: true,
     uptimeSeconds: Math.round(process.uptime()),
-    aiConfigured: Boolean(getGeminiClient()),
+    aiConfigured: ai.configured,
+    ai,
   });
 });
 
@@ -676,8 +750,9 @@ app.post('/api/agent/analyze', async (req, res) => {
       const payload = {
         success: false,
         useDeterministicFallback: true,
-        error: 'GEMINI_API_KEY not configured on server.',
-        message: 'GEMINI_API_KEY not configured. Using high-precision deterministic clinical algorithm engine.',
+        aiConfigured: false,
+        error: AI_NOT_CONFIGURED_MESSAGE,
+        message: `${AI_NOT_CONFIGURED_MESSAGE} Using deterministic clinical algorithm engine.`,
       };
       perf.finalize(res, 503, JSON.stringify(payload).length);
       return res.status(503).json(payload);
@@ -1492,7 +1567,8 @@ app.post('/api/ai/evaluate-case', async (req, res) => {
       return res.json({
         success: false,
         useFallback: true,
-        message: 'Gemini AI not initialized. Using local clinical algorithms.',
+        aiConfigured: false,
+        message: `${AI_NOT_CONFIGURED_MESSAGE} Using local clinical algorithms.`,
       });
     }
 
@@ -1689,7 +1765,8 @@ app.post('/api/ai/evaluate-labs', async (req, res) => {
       return res.json({
         success: false,
         useFallback: true,
-        message: 'Gemini AI not initialized. Using local clinical heuristics.',
+        aiConfigured: false,
+        message: `${AI_NOT_CONFIGURED_MESSAGE} Using local clinical heuristics.`,
       });
     }
 
@@ -1750,7 +1827,8 @@ app.post('/api/ai/audit-quality', async (req, res) => {
       return res.json({
         success: false,
         useFallback: true,
-        message: 'Gemini AI not initialized.',
+        aiConfigured: false,
+        message: AI_NOT_CONFIGURED_MESSAGE,
       });
     }
 
@@ -3373,7 +3451,8 @@ app.post('/api/ai/aerix-stream', async (req, res) => {
       const payload = {
         success: false,
         useFallback: true,
-        error: 'Gemini AI not initialized.',
+        aiConfigured: false,
+        error: AI_NOT_CONFIGURED_MESSAGE,
       };
       perf.finalize(res, 503, JSON.stringify(payload).length);
       return res.status(503).json(payload);
@@ -3548,7 +3627,8 @@ const aerixHandler = async (req: express.Request, res: express.Response) => {
       const payload = {
         success: false,
         useFallback: true,
-        error: 'Gemini AI not initialized.',
+        aiConfigured: false,
+        error: AI_NOT_CONFIGURED_MESSAGE,
       };
       perf.finalize(res, 503, JSON.stringify(payload).length);
       return res.status(503).json(payload);
@@ -3597,7 +3677,8 @@ app.post('/api/ai/stg-lookup', async (req, res) => {
       const payload = {
         success: false,
         useFallback: true,
-        error: 'Gemini AI not initialized.',
+        aiConfigured: false,
+        error: AI_NOT_CONFIGURED_MESSAGE,
       };
       perf.finalize(res, 503, JSON.stringify(payload).length);
       return res.status(503).json(payload);
@@ -3679,6 +3760,60 @@ Return your response ONLY as valid, parseable JSON matching this schema:
   }
 });
 
+// Studio Site Design persistence (owner-only write, public read for all users)
+const STUDIO_DESIGN_PATH = path.resolve(__dirname, 'data', 'site-design.json');
+
+function isLocalhostRequest(req: express.Request): boolean {
+  const remote = String(req.socket?.remoteAddress || '');
+  const host = String(req.hostname || '').toLowerCase();
+  const isLoopbackIp =
+    remote === '127.0.0.1' ||
+    remote === '::1' ||
+    remote === '::ffff:127.0.0.1' ||
+    host === 'localhost' ||
+    host === '127.0.0.1';
+  const adminToken = process.env.STUDIO_ADMIN_TOKEN?.trim();
+  const headerToken = String(req.headers['x-studio-token'] || '').trim();
+  if (adminToken && headerToken && headerToken === adminToken) return true;
+  return isLoopbackIp;
+}
+
+app.get('/api/studio/config', async (_req, res) => {
+  try {
+    const fs = await import('fs');
+    if (!fs.existsSync(STUDIO_DESIGN_PATH)) {
+      return res.json({ success: true, config: null });
+    }
+    const raw = fs.readFileSync(STUDIO_DESIGN_PATH, 'utf8');
+    const config = JSON.parse(raw);
+    return res.json({ success: true, config });
+  } catch {
+    return res.json({ success: true, config: null });
+  }
+});
+
+app.post('/api/studio/config', async (req, res) => {
+  if (!isLocalhostRequest(req)) {
+    return res.status(403).json({
+      success: false,
+      error: 'Design publishing is restricted to the local Antigravity workspace or authorized admin token.',
+    });
+  }
+  try {
+    const fs = await import('fs');
+    const nextConfig = req.body?.config;
+    if (!nextConfig || typeof nextConfig !== 'object' || !nextConfig.theme || !nextConfig.brand) {
+      return res.status(400).json({ success: false, error: 'Invalid design config payload.' });
+    }
+    const dir = path.dirname(STUDIO_DESIGN_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(STUDIO_DESIGN_PATH, JSON.stringify(nextConfig, null, 2), 'utf8');
+    return res.json({ success: true, version: nextConfig.version || 1, savedAt: new Date().toISOString() });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to save design config.' });
+  }
+});
+
 const server = http.createServer(app);
 
 // In development, hook Vite middleware
@@ -3694,9 +3829,67 @@ if (process.env.NODE_ENV !== 'production') {
   });
   app.use(vite.middlewares);
 } else {
-  app.use(express.static(path.resolve(__dirname, 'dist')));
+  const distDir = path.resolve(__dirname, 'dist');
+  const assetsDir = path.join(distDir, 'assets');
+  const gzipCache = new Map<string, { buf: Buffer; mime: string }>();
+
+  // Lightweight in-memory gzip cache for hashed JS/CSS assets (zero extra deps, ~70% smaller transfers)
+  app.use('/assets', async (req, res, next) => {
+    const accept = String(req.headers['accept-encoding'] || '');
+    const reqPath = req.path;
+    if (!accept.includes('gzip') || !(reqPath.endsWith('.js') || reqPath.endsWith('.css'))) {
+      return next();
+    }
+    const safeRel = path.normalize(reqPath).replace(/^(\.\.(\/|\\|$))+/, '').replace(/^[/\\]+/, '');
+    const fullPath = path.join(assetsDir, safeRel);
+    if (!fullPath.startsWith(assetsDir)) return next();
+    try {
+      let entry = gzipCache.get(fullPath);
+      if (!entry) {
+        const fs = await import('fs');
+        if (!fs.existsSync(fullPath)) return next();
+        const raw = fs.readFileSync(fullPath);
+        entry = {
+          buf: zlib.gzipSync(raw),
+          mime: reqPath.endsWith('.css') ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8',
+        };
+        if (gzipCache.size < 64) gzipCache.set(fullPath, entry);
+      }
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('Content-Type', entry.mime);
+      res.setHeader('Content-Length', String(entry.buf.length));
+      return res.send(entry.buf);
+    } catch {
+      return next();
+    }
+  });
+
+  // Serve immutable hashed assets with long cache
+  app.use(
+    '/assets',
+    express.static(assetsDir, {
+      maxAge: '1y',
+      immutable: true,
+    })
+  );
+  // Serve other static files (sw.js, manifest, icons, videos) with proper revalidation
+  app.use(
+    express.static(distDir, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html') || filePath.endsWith('sw.js') || filePath.endsWith('.webmanifest')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })
+  );
   app.get('*', (req, res) => {
-    res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+    if (req.path.startsWith('/api/')) {
+      return res.status(404).json({ success: false, error: `Unknown API route: ${req.path}` });
+    }
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(distDir, 'index.html'));
   });
 }
 

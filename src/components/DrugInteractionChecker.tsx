@@ -771,14 +771,14 @@ export const DrugInteractionChecker: React.FC<DrugInteractionCheckerProps> = ({
               <label className="block text-xs font-bold text-slate-700">
                 Input Method
               </label>
-              <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold border border-slate-200 gap-1">
                 <button
                   type="button"
                   onClick={() => setInputMethod('manual')}
                   className={`flex-1 py-2 px-3 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     inputMethod === 'manual'
-                      ? 'bg-white text-indigo-700 shadow-2xs font-black'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'studio-seg-active font-black'
+                      : 'studio-seg-idle'
                   }`}
                 >
                   <Pill className="w-3.5 h-3.5" />
@@ -789,8 +789,8 @@ export const DrugInteractionChecker: React.FC<DrugInteractionCheckerProps> = ({
                   onClick={() => setInputMethod('upload')}
                   className={`flex-1 py-2 px-3 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     inputMethod === 'upload'
-                      ? 'bg-white text-indigo-700 shadow-2xs font-black'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'studio-seg-active font-black'
+                      : 'studio-seg-idle'
                   }`}
                 >
                   <Upload className="w-3.5 h-3.5" />
@@ -858,7 +858,7 @@ export const DrugInteractionChecker: React.FC<DrugInteractionCheckerProps> = ({
                             <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-900 font-bold text-[10px] flex items-center justify-center shrink-0">
                               {idx + 1}
                             </span>
-                            <span className="font-extrabold text-black !text-black text-xs sm:text-sm" style={{ color: '#000000' }}>
+                            <span className="font-extrabold text-white text-xs sm:text-sm">
                               {drug}
                             </span>
                           </div>
