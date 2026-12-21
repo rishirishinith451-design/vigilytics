@@ -11,7 +11,6 @@ export default defineConfig(() => {
         name: 'suppress-hmr-client-errors',
         transform(code, id) {
           if (id.includes('@vite/client') || id.includes('vite/dist/client/client.mjs')) {
-            // Replace the rejection that causes 'WebSocket closed without opened.' with silent resolve/no-op
             return code.replace(
               'reject(/* @__PURE__ */ new Error("WebSocket closed without opened."));',
               'resolve();'
@@ -108,9 +107,11 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          clientsClaim: true,
+          skipWaiting: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
-          navigateFallbackDenylist: [/^\/robots\.txt$/],
+          navigateFallbackDenylist: [/^\/robots\.txt$/, /^\/\.well-known\//],
         },
         devOptions: {
           enabled: true,
