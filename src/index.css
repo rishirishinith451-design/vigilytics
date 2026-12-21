@@ -482,6 +482,22 @@ input.dark-input::placeholder,
   box-shadow: none !important;
 }
 
+/* High-contrast segmented tab buttons across all themes (fixes low-contrast active tab in legacy modules) */
+.studio-seg-active {
+  background-color: var(--accent, #ffffff) !important;
+  color: var(--accent-ink, #09090b) !important;
+}
+.studio-seg-active * {
+  color: var(--accent-ink, #09090b) !important;
+}
+.studio-seg-idle {
+  background-color: transparent !important;
+  color: var(--ink-muted, #a1a1aa) !important;
+}
+.studio-seg-idle:hover {
+  color: var(--ink, #fafafa) !important;
+}
+
 /* Mobile-first overflow guards & responsive tables for legacy clinical modules */
 .monochrome-legacy-host {
   max-width: 100%;

@@ -124,9 +124,15 @@ export default defineConfig(() => {
       },
     },
     build: {
-      chunkSizeWarningLimit: 2500,
-      rolldownOptions: {
+      chunkSizeWarningLimit: 1000,
+      rollupOptions: {
         output: {
+          manualChunks: {
+            react: ['react', 'react-dom'],
+            firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
+            icons: ['lucide-react'],
+            markdown: ['react-markdown', 'remark-gfm'],
+          },
           chunkFileNames: (chunkInfo) => {
             const safeName = (chunkInfo.name || 'chunk').replace(/error/gi, 'safety');
             return `assets/${safeName}-[hash].js`;

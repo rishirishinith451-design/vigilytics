@@ -2700,9 +2700,9 @@ ${sources.limitationsStatement}
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px] text-slate-400">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            <div className="relative flex-1 max-w-md">
+        <div className="pt-2.5 border-t border-slate-800/80 space-y-2.5 text-[11px] text-slate-400">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
+            <div className="relative flex-1 min-w-0">
               <Search className="w-3.5 h-3.5 text-indigo-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -2721,26 +2721,27 @@ ${sources.limitationsStatement}
               type="button"
               onClick={() => handleOpenDiseaseDossier(diseaseSearchInput)}
               disabled={!diseaseSearchInput.trim() || isLoadingDossier}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Disease Info</span>
             </button>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="flex items-center gap-1 text-slate-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span><strong>Book Initiated:</strong> 15+ Core Disease Chapters in Memory</span>
-            </span>
-            <span className="hidden sm:inline text-slate-600">·</span>
-            <span className="text-slate-400">
-              🌐 <strong>Unlisted Diseases:</strong> Automatically grounded via Google, ChatGPT & global medical guidelines
-            </span>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] bg-slate-800 text-indigo-300 px-2 py-0.5 rounded border border-slate-700 font-mono">
-              ⚡ Turbo Speed Engine: Active
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+              <span className="flex items-center gap-1.5 text-slate-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                <span><strong>Book Initiated:</strong> 15+ Core Disease Chapters in Memory</span>
+              </span>
+              <span className="hidden sm:inline text-slate-600">·</span>
+              <span className="text-slate-400">
+                <strong>Unlisted Diseases:</strong> Grounded via global medical guidelines
+              </span>
+            </div>
+
+            <span className="text-[10px] bg-slate-800 text-indigo-300 px-2 py-0.5 rounded border border-slate-700 font-mono shrink-0">
+              Turbo Speed Engine: Active
             </span>
           </div>
         </div>
@@ -2839,8 +2840,7 @@ ${sources.limitationsStatement}
               onChange={(e) => setCaseTextInput(e.target.value)}
               placeholder="Paste or type patient details, admitting diagnosis, chief complaints, vitals, lab investigations, and medicine orders here... Or upload case sheet photos above."
               rows={8}
-              style={{ color: '#000000', WebkitTextFillColor: '#000000' }}
-              className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white resize-y !text-black"
+              className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white resize-y"
             />
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -4105,8 +4105,7 @@ ${sources.limitationsStatement}
                     }
                   }}
                   placeholder="Type medicine name or prescription entry (e.g., Augmentin 625 Duo, Pan 40, Paracip 650, Telma 40)..."
-                  style={{ color: '#000000', WebkitTextFillColor: '#000000' }}
-                  className="flex-1 px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-medium text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 !text-black shadow-2xs"
+                  className="flex-1 px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-medium text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
                 />
 
                 <button

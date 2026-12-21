@@ -816,16 +816,16 @@ export const PvAgentConsole: React.FC<PvAgentConsoleProps> = ({
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
         {/* Report / Input Format Mode Selector */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-lg text-xs font-medium">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200 text-xs font-medium">
             <button
               onClick={() => setInputMode('narrative')}
               className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
                 inputMode === 'narrative'
-                  ? 'bg-white text-slate-900 font-bold shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'studio-seg-active font-bold'
+                  : 'studio-seg-idle'
               }`}
             >
-              <FileText className="w-3.5 h-3.5 text-indigo-600" />
+              <FileText className="w-3.5 h-3.5" />
               <span>Subjective Evidence</span>
             </button>
 
@@ -833,11 +833,11 @@ export const PvAgentConsole: React.FC<PvAgentConsoleProps> = ({
               onClick={() => setInputMode('structured')}
               className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
                 inputMode === 'structured'
-                  ? 'bg-white text-slate-900 font-bold shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'studio-seg-active font-bold'
+                  : 'studio-seg-idle'
               }`}
             >
-              <Pill className="w-3.5 h-3.5 text-indigo-600" />
+              <Pill className="w-3.5 h-3.5" />
               <span>Patient Information</span>
             </button>
 
@@ -845,11 +845,11 @@ export const PvAgentConsole: React.FC<PvAgentConsoleProps> = ({
               onClick={() => setInputMode('upload')}
               className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
                 inputMode === 'upload'
-                  ? 'bg-white text-slate-900 font-bold shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'studio-seg-active font-bold'
+                  : 'studio-seg-idle'
               }`}
             >
-              <Upload className="w-3.5 h-3.5 text-indigo-600" />
+              <Upload className="w-3.5 h-3.5" />
               <span>ADR Report / Document Upload</span>
             </button>
           </div>
