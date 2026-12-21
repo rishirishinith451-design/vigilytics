@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Vigilytics</string>
+    <string name="title_activity_main">Vigilytics</string>
+    <string name="package_name">com.vigilytics.app</string>
+    <string name="custom_url_scheme">com.vigilytics.app</string>
+</resources>

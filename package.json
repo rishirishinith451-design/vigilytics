@@ -13,6 +13,9 @@
     "test": "tsx tests/pvEngine.test.ts"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^3.4.0",
     "@tailwindcss/vite": "^4.3.3",
